@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lexicon — Knowledge OS</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Newsreader:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #131316;
+    --surface2: #1a1a1f;
+    --surface3: #222228;
+    --border: #2a2a32;
+    --border2: #38383f;
+    --accent: #7c6af7;
+    --accent2: #a594f9;
+    --accent-glow: rgba(124,106,247,0.15);
+    --green: #4ade80;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --text: #e8e8f0;
+    --text2: #9898a8;
+    --text3: #5a5a6e;
+    --radius: 10px;
+    --font-mono: 'DM Mono', monospace;
+    --font-serif: 'Newsreader', serif;
+    --font-sans: 'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 20px;
+    height: 52px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .logo {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.35rem;
+    color: var(--accent2);
+    letter-spacing: -0.02em;
+    margin-right: 8px;
+  }
+  .nav-tabs { display: flex; gap: 4px; flex: 1; }
+  .nav-tab {
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    border: none;
+    background: none;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface3); }
+  .nav-tab.active { color: var(--accent2); background: var(--accent-glow); }
+  .stats-bar {
+    display: flex;
+    gap: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text3);
+  }
+  .stats-bar span { color: var(--accent2); }
+
+  /* ── MAIN LAYOUT ── */
+  .app { display: flex; flex: 1; overflow: hidden; }
+  .panel { display: none; width: 100%; height: 100%; }
+  .panel.active { display: flex; }
+
+  /* ══════════════════════════════════════
+     DICTIONARY PANEL
+  ══════════════════════════════════════ */
+  #dict-panel { flex-direction: row; }
+  .dict-sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+  .dict-search-wrap {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 9px 14px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    outline: none;
+    transition: border 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text3); }
+  .add-word-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px;
+    background: var(--accent);
+    border: none;
+    border-radius: 7px;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .add-word-btn:hover { opacity: 0.85; }
+  .word-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .word-item {
+    padding: 9px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.12s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .word-item:hover { background: var(--surface3); }
+  .word-item.active { background: var(--accent-glow); }
+  .word-name {
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+    font-style: italic;
+    color: var(--text);
+  }
+  .word-pos {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text3);
+  }
+  .word-del {
+    opacity: 0; font-size: 0.7rem; color: var(--red);
+    cursor: pointer; padding: 2px 5px; border-radius: 4px;
+    border: none; background: none;
+  }
+  .word-item:hover .word-del { opacity: 1; }
+
+  .dict-main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 36px 44px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .dict-empty {
+    margin: auto;
+    text-align: center;
+    color: var(--text3);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.1rem;
+  }
+  .dict-entry-header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .entry-word {
+    font-family: var(--font-serif);
+    font-size: 2.4rem;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+  .entry-phonetic {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: var(--text3);
+  }
+  .entry-pos {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: var(--surface3);
+    color: var(--accent2);
+    border: 1px solid var(--border2);
+  }
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+  .definition-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+  }
+  .def-item {
+    display: flex;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+  .def-item:last-child { border-bottom: none; }
+  .def-num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--accent2);
+    padding-top: 3px;
+    flex-shrink: 0;
+  }
+  .def-text { color: var(--text2); }
+  .def-example {
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--text3);
+    font-size: 0.88rem;
+    margin-top: 4px;
+  }
+  .synonyms-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .syn-chip {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 5px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .syn-chip:hover { border-color: var(--accent); color: var(--accent2); }
+  .notes-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    color: var(--text2);
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    width: 100%;
+    min-height: 80px;
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+  }
+  .notes-area:focus { border-color: var(--accent); }
+
+  /* ── ADD WORD MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 28px 32px;
+    width: 480px;
+    max-width: 96vw;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal h2 {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 300;
+    font-size: 1.4rem;
+    color: var(--text);
+  }
+  .modal-field { display: flex; flex-direction: column; gap: 5px; }
+  .modal-field label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+  }
+  .modal-input, .modal-select, .modal-textarea {
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 9px 13px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    outline: none;
+    transition: border 0.2s;
+    width: 100%;
+  }
+  .modal-textarea { min-height: 70px; resize: vertical; }
+  .modal-input:focus, .modal-select:focus, .modal-textarea:focus { border-color: var(--accent); }
+  .modal-select option { background: var(--surface3); }
+  .modal-row { display: flex; gap: 10px; }
+  .modal-row .modal-field { flex: 1; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+  .btn-cancel {
+    padding: 8px 18px;
+    border-radius: 7px;
+    border: 1px solid var(--border2);
+    background: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+  .btn-save {
+    padding: 8px 22px;
+    border-radius: 7px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  /* ══════════════════════════════════════
+     MIND MAP PANEL
+  ══════════════════════════════════════ */
+  #map-panel { flex-direction: column; position: relative; }
+  .map-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .map-btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    transition: all 0.15s;
+  }
+  .map-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .map-btn.danger:hover { border-color: var(--red); color: var(--red); }
+  .map-hint {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text3);
+  }
+  .map-canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    cursor: grab;
+  }
+  .map-canvas-wrap.panning { cursor: grabbing; }
+  #map-svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0; left: 0;
+  }
+  .map-nodes-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  .map-node {
+    position: absolute;
+    pointer-events: all;
+    background: var(--surface2);
+    border: 1.5px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    min-width: 130px;
+    max-width: 200px;
+    cursor: move;
+    user-select: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .map-node:hover { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); }
+  .map-node.selected { border-color: var(--accent2); box-shadow: 0 0 0 2px var(--accent-glow); }
+  .map-node.root-node { border-color: var(--accent); background: var(--accent-glow); }
+  .node-label {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .node-actions {
+    display: none;
+    gap: 5px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .map-node:hover .node-actions,
+  .map-node.selected .node-actions { display: flex; }
+  .node-btn {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--surface3);
+    color: var(--text3);
+    cursor: pointer;
+  }
+  .node-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .node-btn.del-btn:hover { border-color: var(--red); color: var(--red); }
+  .node-edit-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: var(--text);
+    width: 100%;
+  }
+
+  /* ══════════════════════════════════════
+     QUIZ PANEL
+  ══════════════════════════════════════ */
+  #quiz-panel { flex-direction: row; }
+  .quiz-sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+  }
+  .quiz-sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+  }
+  .deck-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .deck-item {
+    padding: 10px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.12s;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .deck-item:hover { background: var(--surface3); }
+  .deck-item.active { background: var(--accent-glow); }
+  .deck-name {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .deck-count {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text3);
+  }
+  .deck-progress-bar {
+    height: 3px;
+    background: var(--surface3);
+    border-radius: 2px;
+    margin-top: 5px;
+  }
+  .deck-progress-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.4s;
+  }
+  .quiz-add-deck {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .quiz-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    overflow: hidden;
+  }
+  .quiz-empty {
+    text-align: center;
+    color: var(--text3);
+    font-family: var(--font-serif);
+    font-style: italic;
+  }
+  .quiz-session {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+  .quiz-progress-track {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .quiz-progress-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .quiz-progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s;
+  }
+  .quiz-count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+  .flashcard {
+    width: 100%;
+    aspect-ratio: 3/2;
+    max-height: 280px;
+    perspective: 1000px;
+    cursor: pointer;
+  }
+  .card-inner {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .flashcard.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    text-align: center;
+  }
+  .card-back { transform: rotateY(180deg); }
+  .card-face-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--text3);
+    margin-bottom: 16px;
+  }
+  .card-word {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  .card-definition {
+    font-size: 0.9rem;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+  .card-example {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.82rem;
+    color: var(--text3);
+    margin-top: 8px;
+  }
+  .card-flip-hint {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text3);
+    margin-top: 6px;
+  }
+  .quiz-actions {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+  }
+  .quiz-btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1.5px solid;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .btn-again { background: rgba(248,113,113,0.08); border-color: var(--red); color: var(--red); }
+  .btn-again:hover { background: rgba(248,113,113,0.18); }
+  .btn-hard { background: rgba(251,191,36,0.08); border-color: var(--yellow); color: var(--yellow); }
+  .btn-hard:hover { background: rgba(251,191,36,0.18); }
+  .btn-good { background: rgba(74,222,128,0.08); border-color: var(--green); color: var(--green); }
+  .btn-good:hover { background: rgba(74,222,128,0.18); }
+  .quiz-result {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .result-emoji { font-size: 3rem; }
+  .result-title {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.6rem;
+    font-weight: 300;
+    color: var(--text);
+  }
+  .result-stats {
+    display: flex;
+    gap: 20px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 22px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 500;
+  }
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-top: 3px;
+  }
+  .btn-restart {
+    padding: 10px 28px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+
+  /* ── Add deck / card modal ── */
+  .modal-tab-row { display: flex; gap: 6px; margin-bottom: 4px; }
+  .modal-tab {
+    padding: 5px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+  .modal-tab.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent2); }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  /* AI loading */
+  .ai-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--accent2);
+    background: var(--accent-glow);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+  }
+  .ai-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Fade in */
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .fade-in { animation: fadeIn 0.3s ease forwards; }
+
+  .sr-interval {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text3);
+    text-align: center;
+    width: 100%;
+  }
+  .sr-interval span { color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">Lexicon</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('dict')">Dictionary</button>
+    <button class="nav-tab" onclick="switchTab('map')">Mind Map</button>
+    <button class="nav-tab" onclick="switchTab('quiz')">Quiz</button>
+  </div>
+  <div class="stats-bar" id="global-stats">
+    <div>Words <span id="stat-words">0</span></div>
+    <div>Nodes <span id="stat-nodes">0</span></div>
+    <div>Cards <span id="stat-cards">0</span></div>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- ═══ DICTIONARY PANEL ═══ -->
+  <div class="panel active" id="dict-panel">
+    <div class="dict-sidebar">
+      <div class="dict-search-wrap">
+        <input class="search-input" id="dict-search" placeholder="Search words..." oninput="filterWords()">
+        <button class="add-word-btn" onclick="openAddWord()">+ Add Word</button>
+      </div>
+      <div class="word-list" id="word-list"></div>
+    </div>
+    <div class="dict-main" id="dict-main">
+      <div class="dict-empty">
+        <div style="font-size:2rem;margin-bottom:10px;">📖</div>
+        Select a word or add your first entry
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MIND MAP PANEL ═══ -->
+  <div class="panel" id="map-panel">
+    <div class="map-toolbar">
+      <button class="map-btn" onclick="addRootNode()">＋ Node</button>
+      <button class="map-btn" id="link-btn" onclick="toggleLinkMode()">⟶ Link</button>
+      <button class="map-btn" onclick="autoLayout()">⊞ Auto Layout</button>
+      <button class="map-btn danger" onclick="clearMap()">✕ Clear</button>
+      <div class="map-hint">Drag nodes · Click [Link] then two nodes to connect · Scroll to zoom</div>
+    </div>
+    <div class="map-canvas-wrap" id="map-wrap">
+      <svg id="map-svg"><defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#5a5a6e"/>
+        </marker>
+      </defs></svg>
+      <div class="map-nodes-layer" id="map-nodes"></div>
+    </div>
+  </div>
+
+  <!-- ═══ QUIZ PANEL ═══ -->
+  <div class="panel" id="quiz-panel">
+    <div class="quiz-sidebar">
+      <div class="quiz-sidebar-header">Decks</div>
+      <div class="deck-list" id="deck-list"></div>
+      <div class="quiz-add-deck">
+        <button class="add-word-btn" onclick="openAddDeck()">+ New Deck</button>
+      </div>
+    </div>
+    <div class="quiz-main" id="quiz-main">
+      <div class="quiz-empty">
+        <div style="font-size:2.5rem;margin-bottom:12px;">🃏</div>
+        <div style="font-family:var(--font-serif);font-style:italic;font-size:1.1rem;color:var(--text2)">Select a deck to begin</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ADD WORD MODAL -->
+<div class="modal-overlay" id="word-modal">
+  <div class="modal">
+    <h2>Add Word Entry</h2>
+    <div class="modal-row">
+      <div class="modal-field">
+        <label>Word *</label>
+        <input class="modal-input" id="m-word" placeholder="e.g. ephemeral">
+      </div>
+      <div class="modal-field">
+        <label>Phonetic</label>
+        <input class="modal-input" id="m-phonetic" placeholder="/ɪˈfem.ər.əl/">
+      </div>
+    </div>
+    <div class="modal-row">
+      <div class="modal-field">
+        <label>Part of Speech</label>
+        <select class="modal-select" id="m-pos">
+          <option>adjective</option><option>noun</option><option>verb</option>
+          <option>adverb</option><option>phrase</option><option>other</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label>Field / Domain</label>
+        <input class="modal-input" id="m-domain" placeholder="e.g. biology, IELTS">
+      </div>
+    </div>
+    <div class="modal-field">
+      <label>Definition *</label>
+      <textarea class="modal-textarea" id="m-def" placeholder="Meaning of the word..."></textarea>
+    </div>
+    <div class="modal-field">
+      <label>Example Sentence</label>
+      <textarea class="modal-textarea" id="m-example" placeholder="Use it in context..."></textarea>
+    </div>
+    <div class="modal-field">
+      <label>Synonyms (comma-separated)</label>
+      <input class="modal-input" id="m-synonyms" placeholder="fleeting, transient, momentary">
+    </div>
+    <div class="modal-field">
+      <label>Notes</label>
+      <textarea class="modal-textarea" id="m-notes" placeholder="Etymology, memory tips..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('word-modal')">Cancel</button>
+      <button class="btn-save" onclick="saveWord()">Save Word</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD DECK MODAL -->
+<div class="modal-overlay" id="deck-modal">
+  <div class="modal">
+    <h2 id="deck-modal-title">New Deck</h2>
+    <div class="modal-tab-row">
+      <button class="modal-tab active" id="deck-tab" onclick="switchDeckTab('deck')">Deck Info</button>
+      <button class="modal-tab" id="card-tab" onclick="switchDeckTab('card')">Add Card</button>
+    </div>
+    <div id="deck-tab-content">
+      <div class="modal-field" style="margin-top:8px">
+        <label>Deck Name *</label>
+        <input class="modal-input" id="m-deck-name" placeholder="e.g. Biology Terms">
+      </div>
+      <div class="modal-field">
+        <label>Description</label>
+        <input class="modal-input" id="m-deck-desc" placeholder="What is this deck for?">
+      </div>
+    </div>
+    <div id="card-tab-content" style="display:none;">
+      <div class="modal-field" style="margin-top:8px">
+        <label>Front (Term / Question)</label>
+        <input class="modal-input" id="m-card-front" placeholder="Word or concept">
+      </div>
+      <div class="modal-field">
+        <label>Back (Definition / Answer)</label>
+        <textarea class="modal-textarea" id="m-card-back" placeholder="Definition..."></textarea>
+      </div>
+      <div class="modal-field">
+        <label>Example</label>
+        <input class="modal-input" id="m-card-example" placeholder="Optional sentence">
+      </div>
+      <div style="margin-top:4px">
+        <button class="btn-save" style="padding:7px 16px;font-size:0.78rem" onclick="addCardToDeck()">＋ Add Card</button>
+        <span id="card-count-label" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text3);margin-left:10px"></span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('deck-modal')">Cancel</button>
+      <button class="btn-save" onclick="saveDeck()">Save Deck</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let state = {
+  words: [],
+  nodes: [],
+  edges: [],
+  decks: [],
+  activeWord: null,
+  activeDeck: null,
+};
+
+// Load from localStorage
+function loadState() {
+  try {
+    const s = localStorage.getItem('lexicon-state');
+    if (s) state = { ...state, ...JSON.parse(s) };
+  } catch(e) {}
+}
+function saveState() {
+  localStorage.setItem('lexicon-state', JSON.stringify(state));
+  updateStats();
+}
+function updateStats() {
+  document.getElementById('stat-words').textContent = state.words.length;
+  document.getElementById('stat-nodes').textContent = state.nodes.length;
+  const total = state.decks.reduce((a,d) => a + d.cards.length, 0);
+  document.getElementById('stat-cards').textContent = total;
+}
+
+// ═══════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(tab + '-panel').classList.add('active');
+  event.target.classList.add('active');
+  if (tab === 'map') renderMap();
+  if (tab === 'quiz') renderDecks();
+  if (tab === 'dict') renderWordList();
+}
+
+// ═══════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ═══════════════════════════════════════
+// DICTIONARY
+// ═══════════════════════════════════════
+function openAddWord() {
+  ['m-word','m-phonetic','m-def','m-example','m-synonyms','m-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('m-pos').value = 'adjective';
+  openModal('word-modal');
+}
+function saveWord() {
+  const word = document.getElementById('m-word').value.trim();
+  const def  = document.getElementById('m-def').value.trim();
+  if (!word || !def) { alert('Word and definition are required.'); return; }
+  const entry = {
+    id: Date.now(),
+    word,
+    phonetic: document.getElementById('m-phonetic').value.trim(),
+    pos: document.getElementById('m-pos').value,
+    domain: document.getElementById('m-domain').value.trim(),
+    definitions: [{ text: def, example: document.getElementById('m-example').value.trim() }],
+    synonyms: document.getElementById('m-synonyms').value.split(',').map(s=>s.trim()).filter(Boolean),
+    notes: document.getElementById('m-notes').value.trim(),
+    created: Date.now(),
+    interval: 1,
+  };
+  state.words.push(entry);
+  saveState();
+  closeModal('word-modal');
+  renderWordList();
+  selectWord(entry.id);
+}
+function filterWords() {
+  const q = document.getElementById('dict-search').value.toLowerCase();
+  renderWordList(q);
+}
+function renderWordList(filter = '') {
+  const list = document.getElementById('word-list');
+  const filtered = state.words.filter(w => w.word.toLowerCase().includes(filter) || (w.domain||'').toLowerCase().includes(filter));
+  list.innerHTML = filtered.length === 0
+    ? `<div style="padding:20px;text-align:center;color:var(--text3);font-size:0.8rem;font-family:var(--font-mono)">No words yet</div>`
+    : filtered.map(w => `
+      <div class="word-item ${state.activeWord===w.id?'active':''}" onclick="selectWord(${w.id})">
+        <div>
+          <div class="word-name">${w.word}</div>
+          <div class="word-pos">${w.pos}${w.domain?' · '+w.domain:''}</div>
+        </div>
+        <button class="word-del" onclick="deleteWord(event,${w.id})">✕</button>
+      </div>`).join('');
+}
+function deleteWord(e, id) {
+  e.stopPropagation();
+  if (!confirm('Delete this word?')) return;
+  state.words = state.words.filter(w => w.id !== id);
+  if (state.activeWord === id) { state.activeWord = null; renderDictMain(null); }
+  saveState(); renderWordList();
+}
+function selectWord(id) {
+  state.activeWord = id;
+  renderWordList(document.getElementById('dict-search').value.toLowerCase());
+  const word = state.words.find(w => w.id === id);
+  renderDictMain(word);
+}
+function renderDictMain(word) {
+  const main = document.getElementById('dict-main');
+  if (!word) {
+    main.innerHTML = `<div class="dict-empty"><div style="font-size:2rem;margin-bottom:10px">📖</div>Select a word or add your first entry</div>`;
+    return;
+  }
+  main.innerHTML = `
+    <div class="fade-in">
+      <div class="dict-entry-header">
+        <div class="entry-word">${word.word}</div>
+        ${word.phonetic ? `<div class="entry-phonetic">${word.phonetic}</div>` : ''}
+        <div class="entry-pos">${word.pos}</div>
+        ${word.domain ? `<div class="entry-pos" style="color:var(--yellow);border-color:var(--yellow)">${word.domain}</div>` : ''}
+      </div>
+    </div>
+    <div class="fade-in">
+      <div class="section-label">Definitions</div>
+      <div class="definition-block">
+        ${word.definitions.map((d,i) => `
+          <div class="def-item">
+            <div class="def-num">${String(i+1).padStart(2,'0')}</div>
+            <div>
+              <div class="def-text">${d.text}</div>
+              ${d.example ? `<div class="def-example">"${d.example}"</div>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
+      <button class="map-btn" style="margin-top:10px;font-size:0.72rem" onclick="addDefinition(${word.id})">＋ Add another definition</button>
+    </div>
+    ${word.synonyms.length ? `
+    <div class="fade-in">
+      <div class="section-label">Synonyms & Related</div>
+      <div class="synonyms-wrap">
+        ${word.synonyms.map(s => `<div class="syn-chip" onclick="searchSyn('${s}')">${s}</div>`).join('')}
+      </div>
+    </div>` : ''}
+    <div class="fade-in">
+      <div class="section-label">Personal Notes</div>
+      <textarea class="notes-area" id="notes-${word.id}" onchange="saveNotes(${word.id})">${word.notes||''}</textarea>
+    </div>
+    <div class="fade-in">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="map-btn" onclick="addToMindMap(${word.id})">⊕ Add to Mind Map</button>
+        <button class="map-btn" onclick="addToQuiz(${word.id})">🃏 Add to Quiz Deck</button>
+      </div>
+    </div>
+  `;
+}
+function saveNotes(id) {
+  const w = state.words.find(x => x.id===id);
+  if (w) { w.notes = document.getElementById('notes-'+id).value; saveState(); }
+}
+function addDefinition(id) {
+  const def = prompt('New definition:');
+  if (!def) return;
+  const ex = prompt('Example sentence (optional):') || '';
+  const w = state.words.find(x => x.id===id);
+  if (w) { w.definitions.push({text:def, example:ex}); saveState(); renderDictMain(w); }
+}
+function searchSyn(word) {
+  document.getElementById('dict-search').value = word;
+  filterWords();
+}
+function addToMindMap(wordId) {
+  const w = state.words.find(x => x.id===wordId);
+  if (!w) return;
+  const cx = 200 + Math.random()*400;
+  const cy = 150 + Math.random()*300;
+  state.nodes.push({ id: Date.now(), label: w.word, x: cx, y: cy });
+  saveState();
+  switchTab('map');
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab')[1].classList.add('active');
+}
+function addToQuiz(wordId) {
+  const w = state.words.find(x => x.id===wordId);
+  if (!w || !w.definitions[0]) return;
+  if (state.decks.length === 0) { alert('Create a quiz deck first!'); switchTab('quiz'); return; }
+  const deckNames = state.decks.map((d,i) => `${i+1}. ${d.name}`).join('\n');
+  const idx = parseInt(prompt(`Choose deck (number):\n${deckNames}`)) - 1;
+  if (isNaN(idx) || !state.decks[idx]) return;
+  state.decks[idx].cards.push({
+    id: Date.now(),
+    front: w.word,
+    back: w.definitions[0].text,
+    example: w.definitions[0].example || '',
+    interval: 1, easeFactor: 2.5, due: Date.now(), reps: 0,
+  });
+  saveState();
+  alert(`Added "${w.word}" to "${state.decks[idx].name}"!`);
+}
+
+// ═══════════════════════════════════════
+// MIND MAP
+// ═══════════════════════════════════════
+let mapScale = 1, mapOffX = 0, mapOffY = 0;
+let isPanning = false, panStart = {x:0,y:0};
+let linkMode = false, linkSource = null;
+let dragNode = null, dragStart = {x:0,y:0}, nodePosStart = {x:0,y:0};
+
+function toggleLinkMode() {
+  linkMode = !linkMode;
+  linkSource = null;
+  document.getElementById('link-btn').style.background = linkMode ? 'var(--accent-glow)' : '';
+  document.getElementById('link-btn').style.borderColor = linkMode ? 'var(--accent)' : '';
+  document.getElementById('link-btn').style.color = linkMode ? 'var(--accent2)' : '';
+}
+
+function addRootNode() {
+  const label = prompt('Node label:');
+  if (!label) return;
+  const wrap = document.getElementById('map-wrap');
+  const rect = wrap.getBoundingClientRect();
+  const cx = (rect.width/2 - mapOffX)/mapScale;
+  const cy = (rect.height/2 - mapOffY)/mapScale;
+  state.nodes.push({ id: Date.now(), label, x: cx + (Math.random()-0.5)*120, y: cy + (Math.random()-0.5)*80 });
+  saveState();
+  renderMap();
+}
+
+function clearMap() {
+  if (!confirm('Clear all nodes and connections?')) return;
+  state.nodes = []; state.edges = [];
+  saveState(); renderMap();
+}
+
+function autoLayout() {
+  if (state.nodes.length === 0) return;
+  const wrap = document.getElementById('map-wrap');
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  const cx = W/2/mapScale, cy = H/2/mapScale;
+  if (state.nodes.length === 1) { state.nodes[0].x = cx; state.nodes[0].y = cy; }
+  else {
+    state.nodes.forEach((n,i) => {
+      const angle = (i / state.nodes.length) * Math.PI*2;
+      const r = Math.min(W,H)*0.28/mapScale;
+      n.x = cx + Math.cos(angle)*r;
+      n.y = cy + Math.sin(angle)*r;
+    });
+  }
+  saveState(); renderMap();
+}
+
+function renderMap() {
+  const nodesEl = document.getElementById('map-nodes');
+  const svg = document.getElementById('map-svg');
+  nodesEl.innerHTML = '';
+  // Draw edges
+  svg.innerHTML = `<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#5a5a6e"/></marker></defs>`;
+  state.edges.forEach(e => {
+    const src = state.nodes.find(n=>n.id===e.from);
+    const tgt = state.nodes.find(n=>n.id===e.to);
+    if (!src||!tgt) return;
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    const tx = mapOffX, ty = mapOffY, sc = mapScale;
+    line.setAttribute('x1', src.x*sc+tx);
+    line.setAttribute('y1', src.y*sc+ty);
+    line.setAttribute('x2', tgt.x*sc+tx);
+    line.setAttribute('y2', tgt.y*sc+ty);
+    line.setAttribute('stroke','#38383f');
+    line.setAttribute('stroke-width','1.5');
+    line.setAttribute('marker-end','url(#arr)');
+    svg.appendChild(line);
+  });
+  // Draw nodes
+  state.nodes.forEach(n => {
+    const div = document.createElement('div');
+    div.className = 'map-node' + (n.isRoot?' root-node':'');
+    div.dataset.id = n.id;
+    div.style.left = (n.x*mapScale+mapOffX) + 'px';
+    div.style.top  = (n.y*mapScale+mapOffY) + 'px';
+    div.innerHTML = `
+      <div class="node-label" id="nlabel-${n.id}">${n.label}</div>
+      <div class="node-actions">
+        <button class="node-btn" onclick="editNode(${n.id})">edit</button>
+        <button class="node-btn" onclick="addChild(${n.id})">＋child</button>
+        <button class="node-btn del-btn" onclick="deleteNode(${n.id})">del</button>
+      </div>`;
+    div.addEventListener('mousedown', e => startDragNode(e, n.id));
+    div.addEventListener('click', e => nodeClick(e, n.id));
+    nodesEl.appendChild(div);
+  });
+  updateStats();
+}
+
+function nodeClick(e, id) {
+  if (!linkMode) return;
+  if (!linkSource) {
+    linkSource = id;
+    document.querySelector(`[data-id="${id}"]`).classList.add('selected');
+  } else {
+    if (linkSource !== id) {
+      const exists = state.edges.find(e => e.from===linkSource && e.to===id);
+      if (!exists) state.edges.push({ from: linkSource, to: id });
+    }
+    document.querySelectorAll('.map-node').forEach(n => n.classList.remove('selected'));
+    linkSource = null;
+    saveState(); renderMap();
+  }
+}
+function editNode(id) {
+  const n = state.nodes.find(x=>x.id===id);
+  if (!n) return;
+  const label = prompt('Edit label:', n.label);
+  if (label) { n.label = label; saveState(); renderMap(); }
+}
+function addChild(parentId) {
+  const label = prompt('Child node label:');
+  if (!label) return;
+  const parent = state.nodes.find(n=>n.id===parentId);
+  const newNode = { id: Date.now(), label, x: parent.x + 80 + Math.random()*60, y: parent.y + 80 + Math.random()*60 };
+  state.nodes.push(newNode);
+  state.edges.push({ from: parentId, to: newNode.id });
+  saveState(); renderMap();
+}
+function deleteNode(id) {
+  state.nodes = state.nodes.filter(n=>n.id!==id);
+  state.edges = state.edges.filter(e=>e.from!==id && e.to!==id);
+  saveState(); renderMap();
+}
+
+function startDragNode(e, id) {
+  if (e.target.tagName==='BUTTON') return;
+  if (linkMode) return;
+  e.stopPropagation();
+  dragNode = id;
+  const n = state.nodes.find(x=>x.id===id);
+  dragStart = { x: e.clientX, y: e.clientY };
+  nodePosStart = { x: n.x, y: n.y };
+  document.addEventListener('mousemove', onNodeDrag);
+  document.addEventListener('mouseup', stopDragNode);
+}
+function onNodeDrag(e) {
+  if (!dragNode) return;
+  const n = state.nodes.find(x=>x.id===dragNode);
+  n.x = nodePosStart.x + (e.clientX - dragStart.x)/mapScale;
+  n.y = nodePosStart.y + (e.clientY - dragStart.y)/mapScale;
+  renderMap();
+}
+function stopDragNode() {
+  dragNode = null;
+  document.removeEventListener('mousemove', onNodeDrag);
+  document.removeEventListener('mouseup', stopDragNode);
+  saveState();
+}
+
+// Panning
+document.addEventListener('DOMContentLoaded', () => {
+  const wrap = document.getElementById('map-wrap');
+  wrap.addEventListener('mousedown', e => {
+    if (e.target !== wrap && e.target !== document.getElementById('map-svg')) return;
+    isPanning = true; wrap.classList.add('panning');
+    panStart = { x: e.clientX - mapOffX, y: e.clientY - mapOffY };
+  });
+  document.addEventListener('mousemove', e => {
+    if (!isPanning) return;
+    mapOffX = e.clientX - panStart.x;
+    mapOffY = e.clientY - panStart.y;
+    renderMap();
+  });
+  document.addEventListener('mouseup', () => { isPanning = false; document.getElementById('map-wrap').classList.remove('panning'); });
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    mapScale = Math.min(3, Math.max(0.2, mapScale * delta));
+    renderMap();
+  }, { passive: false });
+});
+
+// ═══════════════════════════════════════
+// QUIZ / SPACED REPETITION
+// ═══════════════════════════════════════
+// SM-2 simplified
+function sm2(card, quality) {
+  // quality: 0=again, 1=hard, 2=good
+  const q = quality === 0 ? 1 : quality === 1 ? 3 : 5;
+  card.easeFactor = Math.max(1.3, card.easeFactor + 0.1 - (5-q)*(0.08+(5-q)*0.02));
+  if (q < 3) { card.interval = 1; card.reps = 0; }
+  else {
+    if (card.reps === 0) card.interval = 1;
+    else if (card.reps === 1) card.interval = 6;
+    else card.interval = Math.round(card.interval * card.easeFactor);
+    card.reps++;
+  }
+  card.due = Date.now() + card.interval * 86400000;
+}
+
+let quizSession = { deck: null, queue: [], current: 0, flipped: false, stats: {again:0, hard:0, good:0} };
+
+function openAddDeck() {
+  document.getElementById('m-deck-name').value = '';
+  document.getElementById('m-deck-desc').value = '';
+  document.getElementById('m-card-front').value = '';
+  document.getElementById('m-card-back').value = '';
+  document.getElementById('m-card-example').value = '';
+  document.getElementById('card-count-label').textContent = '';
+  switchDeckTab('deck');
+  // Temp deck buffer
+  window._tempDeckCards = [];
+  openModal('deck-modal');
+}
+function switchDeckTab(tab) {
+  document.getElementById('deck-tab').classList.toggle('active', tab==='deck');
+  document.getElementById('card-tab').classList.toggle('active', tab==='card');
+  document.getElementById('deck-tab-content').style.display = tab==='deck'?'':'none';
+  document.getElementById('card-tab-content').style.display = tab==='card'?'':'none';
+}
+function addCardToDeck() {
+  const front = document.getElementById('m-card-front').value.trim();
+  const back = document.getElementById('m-card-back').value.trim();
+  if (!front||!back) { alert('Front and back required'); return; }
+  window._tempDeckCards = window._tempDeckCards || [];
+  window._tempDeckCards.push({
+    id: Date.now() + Math.random(),
+    front, back,
+    example: document.getElementById('m-card-example').value.trim(),
+    interval: 1, easeFactor: 2.5, due: Date.now(), reps: 0,
+  });
+  document.getElementById('m-card-front').value = '';
+  document.getElementById('m-card-back').value = '';
+  document.getElementById('m-card-example').value = '';
+  document.getElementById('card-count-label').textContent = `${window._tempDeckCards.length} card(s) added`;
+}
+function saveDeck() {
+  const name = document.getElementById('m-deck-name').value.trim();
+  if (!name) { alert('Deck name required'); return; }
+  state.decks.push({
+    id: Date.now(),
+    name,
+    desc: document.getElementById('m-deck-desc').value.trim(),
+    cards: window._tempDeckCards || [],
+    created: Date.now(),
+  });
+  window._tempDeckCards = [];
+  saveState();
+  closeModal('deck-modal');
+  renderDecks();
+}
+function renderDecks() {
+  const list = document.getElementById('deck-list');
+  list.innerHTML = state.decks.length === 0
+    ? `<div style="padding:20px;text-align:center;color:var(--text3);font-size:0.8rem;font-family:var(--font-mono)">No decks yet</div>`
+    : state.decks.map(d => {
+        const due = d.cards.filter(c => c.due <= Date.now()).length;
+        const pct = d.cards.length ? Math.round((d.cards.filter(c=>c.reps>0).length/d.cards.length)*100) : 0;
+        return `
+        <div class="deck-item ${state.activeDeck===d.id?'active':''}" onclick="selectDeck(${d.id})">
+          <div class="deck-name">${d.name}</div>
+          <div class="deck-count">${d.cards.length} cards · <span style="color:var(--yellow)">${due} due</span></div>
+          <div class="deck-progress-bar"><div class="deck-progress-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+}
+function selectDeck(id) {
+  state.activeDeck = id;
+  renderDecks();
+  const deck = state.decks.find(d=>d.id===id);
+  if (!deck) return;
+  // Build queue: due cards first, then shuffle rest
+  const due = deck.cards.filter(c=>c.due<=Date.now());
+  const rest = deck.cards.filter(c=>c.due>Date.now());
+  const queue = [...shuffle(due), ...shuffle(rest)];
+  quizSession = { deck, queue, current: 0, flipped: false, stats:{again:0,hard:0,good:0} };
+  renderQuizSession();
+}
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function renderQuizSession() {
+  const main = document.getElementById('quiz-main');
+  const { queue, current, stats, deck } = quizSession;
+  if (queue.length === 0) {
+    main.innerHTML = `<div class="quiz-empty"><div style="font-size:2rem;margin-bottom:10px">📭</div>No cards in this deck yet. Add some!</div>`;
+    return;
+  }
+  if (current >= queue.length) {
+    const total = queue.length;
+    main.innerHTML = `
+      <div class="quiz-result fade-in">
+        <div class="result-emoji">🎯</div>
+        <div class="result-title">Session Complete</div>
+        <div class="result-stats">
+          <div class="stat-box"><div class="stat-num" style="color:var(--green)">${stats.good}</div><div class="stat-label">Good</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:var(--yellow)">${stats.hard}</div><div class="stat-label">Hard</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:var(--red)">${stats.again}</div><div class="stat-label">Again</div></div>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text3)">${Math.round(stats.good/total*100)}% retention rate</div>
+        <button class="btn-restart" onclick="selectDeck(${deck.id})">Review Again</button>
+      </div>`;
+    saveState(); renderDecks(); return;
+  }
+  const card = queue[current];
+  const pct = Math.round((current/queue.length)*100);
+  const intervalText = card.reps === 0 ? 'New card' : `Next review in <span>${card.interval}d</span>`;
+  main.innerHTML = `
+    <div class="quiz-session fade-in">
+      <div class="quiz-progress-track">
+        <div class="quiz-progress-bar"><div class="quiz-progress-fill" style="width:${pct}%"></div></div>
+        <div class="quiz-count">${current+1} / ${queue.length}</div>
+      </div>
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="card-inner">
+          <div class="card-face card-front">
+            <div class="card-face-label">Term</div>
+            <div class="card-word">${card.front}</div>
+            <div class="card-flip-hint">click to reveal →</div>
+          </div>
+          <div class="card-face card-back">
+            <div class="card-face-label">Definition</div>
+            <div class="card-definition">${card.back}</div>
+            ${card.example ? `<div class="card-example">"${card.example}"</div>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="sr-interval">${intervalText}</div>
+      <div class="quiz-actions" id="quiz-actions" style="opacity:0.3;pointer-events:none">
+        <button class="quiz-btn btn-again" onclick="gradeCard(0)">↺ Again</button>
+        <button class="quiz-btn btn-hard" onclick="gradeCard(1)">△ Hard</button>
+        <button class="quiz-btn btn-good" onclick="gradeCard(2)">✓ Good</button>
+      </div>
+    </div>`;
+}
+function flipCard() {
+  const card = document.getElementById('flashcard');
+  card.classList.toggle('flipped');
+  quizSession.flipped = true;
+  const actions = document.getElementById('quiz-actions');
+  if (actions) { actions.style.opacity='1'; actions.style.pointerEvents='all'; }
+}
+function gradeCard(quality) {
+  const card = quizSession.queue[quizSession.current];
+  if (quality===0) quizSession.stats.again++;
+  else if (quality===1) quizSession.stats.hard++;
+  else quizSession.stats.good++;
+  sm2(card, quality);
+  // Update original card in deck
+  const orig = quizSession.deck.cards.find(c=>c.id===card.id);
+  if (orig) { orig.interval=card.interval; orig.easeFactor=card.easeFactor; orig.due=card.due; orig.reps=card.reps; }
+  quizSession.current++;
+  quizSession.flipped = false;
+  renderQuizSession();
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+loadState();
+
+// Seed demo data if empty
+if (state.words.length === 0) {
+  state.words = [
+    { id:1, word:'ephemeral', phonetic:'/ɪˈfem.ər.əl/', pos:'adjective', domain:'IELTS', definitions:[{text:'Lasting for a very short time; transient.',example:'The ephemeral beauty of cherry blossoms attracts millions each spring.'}], synonyms:['transient','fleeting','momentary','evanescent'], notes:'From Greek ephemeros — "lasting only a day". Think: a mayfly.', created:Date.now(), interval:1 },
+    { id:2, word:'osmosis', phonetic:'/ɒzˈməʊ.sɪs/', pos:'noun', domain:'biology', definitions:[{text:'The diffusion of a solvent through a semipermeable membrane from a region of low solute concentration to high solute concentration.',example:'Water enters plant roots via osmosis.'}], synonyms:['diffusion','permeation'], notes:'Key formula: Ψ = Ψs + Ψp, where Ψ = water potential, Ψs = solute potential, Ψp = pressure potential.', created:Date.now(), interval:1 },
+    { id:3, word:'paradigm', phonetic:'/ˈpær.ə.daɪm/', pos:'noun', domain:'academic', definitions:[{text:'A typical example or pattern; a conceptual framework shared by a scientific community.',example:'The Copernican revolution represented a paradigm shift in astronomy.'}], synonyms:['framework','model','schema','archetype'], notes:'Thomas Kuhn popularised "paradigm shift" in The Structure of Scientific Revolutions (1962).', created:Date.now(), interval:1 },
+  ];
+  state.nodes = [
+    {id:10, label:'Biology', x:300, y:200},
+    {id:11, label:'Osmosis', x:480, y:140},
+    {id:12, label:'Diffusion', x:480, y:280},
+    {id:13, label:'Cell Membrane', x:650, y:200},
+  ];
+  state.edges = [{from:10,to:11},{from:10,to:12},{from:11,to:13},{from:12,to:13}];
+  state.decks = [{
+    id:100, name:'IELTS Vocabulary', desc:'Academic word list for IELTS 7+',
+    cards:[
+      {id:200,front:'ephemeral',back:'Lasting for a very short time; transient.',example:'The ephemeral nature of fame rarely brings lasting fulfilment.',interval:1,easeFactor:2.5,due:Date.now(),reps:0},
+      {id:201,front:'paradigm',back:'A conceptual framework or typical example widely adopted by a community.',example:'A paradigm shift redefines how we perceive an entire field.',interval:1,easeFactor:2.5,due:Date.now(),reps:0},
+      {id:202,front:'ubiquitous',back:'Present, appearing, or found everywhere.',example:'Smartphones have become ubiquitous in modern society.',interval:1,easeFactor:2.5,due:Date.now(),reps:0},
+    ],
+    created:Date.now(),
+  }];
+  saveState();
+}
+
+renderWordList();
+renderMap();
+renderDecks();
+updateStats();
+</script>
+</body>
+</html>
